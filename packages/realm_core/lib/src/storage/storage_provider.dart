@@ -44,10 +44,12 @@ class BlobRef {
 /// Same instance-not-singleton discipline as `WorldTypeRegistry`: a registry
 /// is threaded from the engine entry point rather than consulted globally.
 ///
-/// Like `WorldTypeId`, the brand is a parse aid, not a capability — erased at
-/// runtime, forgeable by cast, and carrying no registry watermark. Trust-boundary
-/// read paths re-`parse` the wire; they don't trust a cast.
-extension type const StorageBackendId._(String value) {
+/// Like `WorldTypeId`, a final class so that no `String` can be cast to one, and
+/// it does not record which registry vouched for it: trust-boundary read paths
+/// re-`parse` the wire against their own.
+final class StorageBackendId {
+  const StorageBackendId._(this.value);
+
   /// Constructs from a wire string, validating against [registry].
   ///
   /// Throws [ArgumentError] if [wire] is not registered.
@@ -66,6 +68,18 @@ extension type const StorageBackendId._(String value) {
 
   /// On-device storage.
   static const local = StorageBackendId._('local');
+
+  /// The wire string.
+  final String value;
+
+  @override
+  bool operator ==(Object other) => other is StorageBackendId && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
 }
 
 /// Which storage backends this engine instance knows about.

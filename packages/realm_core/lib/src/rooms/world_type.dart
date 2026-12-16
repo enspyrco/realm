@@ -14,13 +14,16 @@ import 'room_config_store.dart';
 /// - **hot reload** — no leftover registrations survive a restart;
 /// - **multi-tenancy** — different operators register different world types.
 ///
-/// **The brand is a parse aid, not a capability.** Being an `extension type`, it
-/// is erased at runtime and forgeable by cast (`'tech_world' as WorldTypeId`),
-/// and it carries no registry watermark — an id parsed against one registry will
-/// dispatch on another that shares the wire string. So every trust-boundary read
-/// path must re-`parse` the wire against its own registry and never trust a cast
-/// or a threaded value as proof of registration.
-extension type const WorldTypeId._(String value) {
+/// **Holding one proves that some registry vouched for it, not which one.** An id
+/// parsed against one registry will dispatch on another that shares the wire
+/// string, so every trust-boundary read path must re-`parse` the wire against
+/// its own registry.
+///
+/// A final class, not an extension type: a `String` can be cast to an extension
+/// type, which would skip the registry.
+final class WorldTypeId {
+  const WorldTypeId._(this.value);
+
   /// Constructs from a wire string, validating against [registry].
   ///
   /// Throws [WorldTypeNotRegistered] if [wire] is not registered.
@@ -30,6 +33,18 @@ extension type const WorldTypeId._(String value) {
     }
     return WorldTypeId._(wire);
   }
+
+  /// The wire string.
+  final String value;
+
+  @override
+  bool operator ==(Object other) => other is WorldTypeId && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
 }
 
 /// Thrown when a wire string does not name a world type in the registry.

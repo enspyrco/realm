@@ -42,7 +42,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
   /// Creates a store over [collection] (defaults to the `rooms` collection).
   ///
   /// [worldTypeRegistry] validates each document's `worldType` wire string on
-  /// read — the brand is forgeable and carries no registry watermark, so a
+  /// read — an id does not record which registry vouched for it, so a
   /// stored value is re-`parse`d against this registry rather than trusted.
   /// [defaultWorldType] is used for legacy documents that carry no `worldType`
   /// field (every live room today is implicitly `tech_world`).
@@ -213,7 +213,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
       id: RoomId(doc.id),
       displayName: data['name'] as String,
       // Re-parse the wire against our own registry — a stored brand is not
-      // proof of registration (see WorldTypeId's forgeability contract).
+      // proof of registration here (see WorldTypeId).
       worldType: WorldTypeId.parse(
         data['worldType'] as String? ?? _defaultWorldType,
         _registry,
