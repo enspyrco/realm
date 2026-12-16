@@ -38,6 +38,31 @@ jobs:
       - name: Analyze code
         # Workspace-wide: root `flutter analyze` covers every member.
         run: flutter analyze --fatal-infos
+      - name: Check the lint plugin ran in every member
+        # A plugin that did not load reports nothing, so a clean analysis cannot
+        # show that is_lint_rules ran. Plant a violation in each member and
+        # require the same root-level command to find every one.
+        shell: bash
+        run: |
+          set -euo pipefail
+          root_name=$(sed -n 's/^name: *//p' pubspec.yaml)
+          members=$(dart pub workspace list --json \
+            | jq -r --arg root "$root_name" '.packages[] | select(.name != $root) | .path')
+          [ -n "$members" ] || { echo "ERROR: no workspace members found" >&2; exit 1; }
+          while IFS= read -r pkg; do
+            echo 'dynamic probe() => 0;' > "$pkg/lib/lint_probe.dart"
+          done <<< "$members"
+          out=$(flutter analyze --no-fatal-infos)
+          missing=0
+          while IFS= read -r pkg; do
+            rm "$pkg/lib/lint_probe.dart"
+            rel=${pkg#"$PWD"/}
+            grep -F "${rel%/}/lib/lint_probe.dart" <<< "$out" | grep -qF no_dynamic || {
+              echo "ERROR: is_lint_rules did not report the probe in $rel" >&2
+              missing=1
+            }
+          done <<< "$members"
+          exit "$missing"
       - name: Run every workspace member's tests
         # Root `flutter test` does NOT descend into workspace members, so the
         # members' tests — the engine's no-leak, deps-whitelist and doc-sync

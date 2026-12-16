@@ -3,3 +3,18 @@
 # enspyrco/tech_world's root file, which included exactly this set; keeping it
 # identical means the move adds and removes no lint.
 include: package:flutter_lints/flutter.yaml
+
+# Top level on purpose: nested under `analyzer:` these rules never run and
+# analysis still says "No issues found".
+plugins:
+  is_lint_rules:
+    version: ^0.1.9
+    diagnostics:
+      no_dynamic: true
+      no_cast_from_untyped: true
+      no_int_or_double_test_on_untyped: true
+      no_default_on_closed_type: true
+      no_ignore_comment: true
+      no_json_object_check: true
+      no_string_literal_compare: true
+      no_visible_for_testing: true

@@ -48,7 +48,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
   /// field (every live room today is implicitly `tech_world`).
   FirestoreRoomConfigStore({
     required WorldTypeRegistry worldTypeRegistry,
-    CollectionReference<Map<String, dynamic>>? collection,
+    CollectionReference<Map<String, Object?>>? collection,
     String defaultWorldType = 'tech_world',
   })  : _registry = worldTypeRegistry,
         _defaultWorldType = defaultWorldType,
@@ -57,7 +57,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
 
   final WorldTypeRegistry _registry;
   final String _defaultWorldType;
-  final CollectionReference<Map<String, dynamic>> _collection;
+  final CollectionReference<Map<String, Object?>> _collection;
 
   /// Keys the engine owns. Every other document key is opaque `worldConfig`.
   static const _engineKeys = {
@@ -76,7 +76,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
     UserId? ownedBy,
     RoomVisibility? minVisibility,
   }) async {
-    Query<Map<String, dynamic>> query = _collection;
+    Query<Map<String, Object?>> query = _collection;
     if (ownedBy != null) {
       query = query.where('ownerId', isEqualTo: ownedBy.value);
     }
@@ -110,7 +110,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
 
   @override
   Future<RoomDescriptor> createRoom(NewRoomSpec spec) async {
-    final data = <String, dynamic>{
+    final data = <String, Object?>{
       'name': spec.displayName,
       'ownerId': spec.ownerId.value,
       'editorIds': spec.editorIds.map((e) => e.value).toList(),
@@ -203,7 +203,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
           ),
       };
 
-  RoomDescriptor _toDescriptor(DocumentSnapshot<Map<String, dynamic>> doc) {
+  RoomDescriptor _toDescriptor(DocumentSnapshot<Map<String, Object?>> doc) {
     final data = doc.data()!;
     final worldConfig = <String, Object?>{
       for (final e in data.entries)
@@ -211,23 +211,62 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
     };
     return RoomDescriptor(
       id: RoomId(doc.id),
-      displayName: data['name'] as String,
+      displayName: _requiredString(doc, 'name'),
       // Re-parse the wire against our own registry — a stored brand is not
       // proof of registration (see WorldTypeId's forgeability contract).
       worldType: WorldTypeId.parse(
-        data['worldType'] as String? ?? _defaultWorldType,
+        _optionalString(doc, 'worldType') ?? _defaultWorldType,
         _registry,
       ),
-      visibility: (data['isPublic'] as bool? ?? true)
-          ? RoomVisibility.public
-          : RoomVisibility.private,
-      ownerId: UserId(data['ownerId'] as String),
-      ownerDisplayName: data['ownerDisplayName'] as String?,
-      editorIds: (data['editorIds'] as List<dynamic>?)
-              ?.map((e) => UserId(e as String))
-              .toList() ??
-          const [],
+      visibility: switch (data['isPublic']) {
+        null || true => RoomVisibility.public,
+        false => RoomVisibility.private,
+        final other => throw _malformed(doc, 'isPublic', 'a bool', other),
+      },
+      ownerId: UserId(_requiredString(doc, 'ownerId')),
+      ownerDisplayName: _optionalString(doc, 'ownerDisplayName'),
+      editorIds: switch (data['editorIds']) {
+        null => const [],
+        final List<Object?> ids => [
+            for (final id in ids)
+              if (id is String)
+                UserId(id)
+              else
+                throw _malformed(doc, 'editorIds', 'a list of strings', id),
+          ],
+        final other =>
+          throw _malformed(doc, 'editorIds', 'a list of strings', other),
+      },
       worldConfig: worldConfig,
     );
   }
+
+  static String _requiredString(
+    DocumentSnapshot<Map<String, Object?>> doc,
+    String key,
+  ) =>
+      _optionalString(doc, key) ??
+      (throw _malformed(doc, key, 'a string', null));
+
+  static String? _optionalString(
+    DocumentSnapshot<Map<String, Object?>> doc,
+    String key,
+  ) =>
+      switch (doc.data()?[key]) {
+        null => null,
+        final String value => value,
+        final other => throw _malformed(doc, key, 'a string', other),
+      };
+
+  /// Names the room and field, but only the type of the bad value: the value
+  /// itself may be user data that has no place in a log.
+  static FormatException _malformed(
+    DocumentSnapshot<Map<String, Object?>> doc,
+    String key,
+    String expected,
+    Object? actual,
+  ) =>
+      FormatException(
+        'room ${doc.id}: "$key" must be $expected, got ${actual.runtimeType}',
+      );
 }

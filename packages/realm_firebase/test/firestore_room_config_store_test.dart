@@ -152,6 +152,37 @@ void main() {
     });
   });
 
+  group('malformed documents', () {
+    const valid = <String, Object?>{'name': 'Room', 'ownerId': 'owner-1'};
+
+    for (final (key, value) in <(String, Object?)>[
+      ('name', null),
+      ('name', 7),
+      ('ownerId', null),
+      ('ownerId', 7),
+      ('ownerDisplayName', 7),
+      ('worldType', 7),
+      ('isPublic', 'false'),
+      ('editorIds', 'ed-1'),
+      ('editorIds', ['ed-1', 7]),
+    ]) {
+      test('$key: $value throws, naming the room and the field', () async {
+        await firestore.collection('rooms').doc('bad').set({
+          ...valid,
+          key: value,
+        });
+        await expectLater(
+          store.getRoom(const RoomId('bad')),
+          throwsA(isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('room bad'), contains('"$key"')),
+          )),
+        );
+      });
+    }
+  });
+
   group('getRoom', () {
     test('returns null for a missing room', () async {
       expect(await store.getRoom(const RoomId('nope')), isNull);
