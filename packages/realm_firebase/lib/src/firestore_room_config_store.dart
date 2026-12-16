@@ -110,9 +110,11 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
 
   @override
   Future<RoomDescriptor> createRoom(NewRoomSpec spec) async {
+    _rejectEngineKeys(spec.worldConfig, 'worldConfig');
     final data = <String, Object?>{
       'name': spec.displayName,
       'ownerId': spec.ownerId.value,
+      if (spec.ownerDisplayName case final name?) 'ownerDisplayName': name,
       'editorIds': spec.editorIds.map((e) => e.value).toList(),
       'isPublic': _isPublicFor(spec.visibility),
       'worldType': spec.worldType.value,
@@ -127,6 +129,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
       worldType: spec.worldType,
       visibility: spec.visibility,
       ownerId: spec.ownerId,
+      ownerDisplayName: spec.ownerDisplayName,
       worldConfig: spec.worldConfig,
       editorIds: spec.editorIds,
     );
@@ -178,7 +181,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
       _collection.doc(roomId.value).delete();
 
   /// A worldConfig key colliding with an engine-metadata field would smuggle a
-  /// rename/visibility/owner change past the metadata door's typed fields.
+  /// name, visibility or owner past the typed fields, at creation or on update.
   void _rejectEngineKeys(Map<String, Object?> config, String name) {
     final collisions = config.keys.where(_engineKeys.contains).toList();
     if (collisions.isNotEmpty) {
@@ -186,7 +189,8 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
         collisions,
         name,
         'worldConfig is opaque world data; these engine-owned metadata keys '
-            'must go through updateRoomMetadata / addEditor / removeEditor',
+            'are set through NewRoomSpec, updateRoomMetadata, addEditor and '
+            'removeEditor',
       );
     }
   }
