@@ -75,6 +75,39 @@ void main() {
     });
   });
 
+  group('createRoom', () {
+    test('stores and returns the owner display name', () async {
+      final created = await store.createRoom(NewRoomSpec(
+        displayName: 'Room',
+        worldType: WorldTypeId.parse('tech_world', registry),
+        ownerId: const UserId('owner-1'),
+        ownerDisplayName: 'Ada',
+      ));
+      expect(created.ownerDisplayName, 'Ada');
+      expect((await store.getRoom(created.id))!.ownerDisplayName, 'Ada');
+    });
+
+    for (final (key, value) in <(String, Object?)>[
+      ('name', 'Other'),
+      ('ownerId', 'mallory'),
+      ('ownerDisplayName', 'Mallory'),
+      ('editorIds', ['mallory']),
+      ('isPublic', true),
+      ('worldType', 'other'),
+      ('createdAt', 0),
+      ('updatedAt', 0),
+    ]) {
+      test('worldConfig carrying $key is rejected and nothing is written',
+          () async {
+        await expectLater(
+          store.createRoom(spec(worldConfig: {key: value})),
+          throwsArgumentError,
+        );
+        expect((await firestore.collection('rooms').get()).docs, isEmpty);
+      });
+    }
+  });
+
   group('visibility mapping (unlisted is inexpressible)', () {
     test('public ↔ isPublic true', () async {
       final r = await store.createRoom(spec(visibility: RoomVisibility.public));
