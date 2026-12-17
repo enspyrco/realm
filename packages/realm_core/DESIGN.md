@@ -114,14 +114,15 @@ PR; tracked here so they're addressed at the right step rather than lost:
   the `realm_test` conformance package (Open Q #10) — deferred with the rest of `realm_test`,
   not bodged with a mint path the engine can't hold.
 
-- **Branded ids don't carry registry identity, and extension types are forgeable by cast.**
-  A `WorldTypeId` parsed against registry A can be passed to `instantiate` on registry B if
-  the wire string collides, and because `extension type` is erased at runtime, `'tech_world'
-  as WorldTypeId` forges one outright. The design's "one registry per engine instance" model
+- **Registry-validated ids don't carry registry identity.** ~~And extension types are
+  forgeable by cast.~~ *(The cast half is closed: `WorldTypeId` and `StorageBackendId` are
+  final classes with private constructors, so casting a `String` to one throws.)* A
+  `WorldTypeId` parsed against registry A can still be passed to `instantiate` on registry B
+  if the wire string collides. The design's "one registry per engine instance" model
   treats cross-registry mixing as a misuse it doesn't defend at the type level; enforcing
   registry-identity in the brand is heavier than a v1 with no multi-tenant runtime warrants.
-  **Interim rule for consumers: every read path re-`parse`s the wire against its registry and
-  never trusts a cast** (Tesla). Revisit if/when multiple live registries share one process.
+  **Interim rule for consumers: every read path re-`parse`s the wire against its registry**
+  (Tesla). Revisit if/when multiple live registries share one process.
   (`RoomId` / `UserId` staying open `extension type(String)` is deliberate and NOT on this
   list: the reconcile confirmed rooms use Firestore 20-char auto-ids, so enforcing a UUID
   shape would reject the ids actually in use.)
@@ -471,7 +472,10 @@ extension type const UserId(String value) {}
 /// construct disjoint registries), hot-reload (no leftover registrations
 /// across restarts), and multi-tenant scenarios (different operators can
 /// register different World types).
-extension type const WorldTypeId._(String value) {
+final class WorldTypeId {
+  const WorldTypeId._(this.value);
+  final String value; // ==, hashCode and toString go by value
+
   /// Construct from a wire string, validating against the given registry.
   /// Throws [WorldTypeNotRegistered] on miss.
   factory WorldTypeId.parse(String wire, WorldTypeRegistry registry) {
@@ -580,7 +584,10 @@ class BlobRef {
 /// their own backend) but validated. Same instance-not-singleton pattern as
 /// WorldTypeRegistry — a registry instance is threaded from the engine entry
 /// point.
-extension type const StorageBackendId._(String value) {
+final class StorageBackendId {
+  const StorageBackendId._(this.value);
+  final String value; // ==, hashCode and toString go by value
+
   /// Construct from a wire string, validating against the given registry.
   factory StorageBackendId.parse(String wire, StorageBackendRegistry registry) {
     if (!registry.isRegistered(wire)) {

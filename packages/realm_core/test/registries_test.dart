@@ -48,6 +48,20 @@ void main() {
       expect(WorldTypeId.parse('tech_world', registry).value, 'tech_world');
     });
 
+    test('a String cannot be cast to a WorldTypeId', () {
+      const Object wire = 'tech_world';
+      expect(() => wire as WorldTypeId, throwsA(isA<TypeError>()));
+    });
+
+    test('ids for the same wire string are equal, across registries too', () {
+      final a = WorldTypeRegistry().register('tech_world', _StubWorld.new);
+      final b = WorldTypeRegistry().register('tech_world', _StubWorld.new);
+      final other = WorldTypeRegistry().register('foyer', _StubWorld.new);
+      expect(a, b);
+      expect({a, b}, hasLength(1));
+      expect(a, isNot(other));
+    });
+
     test('registries are instances, so two are genuinely independent', () {
       // Not incidental — it is why parallel tests do not contaminate each
       // other, why hot reload leaves no stale registrations, and why two
@@ -102,6 +116,19 @@ void main() {
         expect(registry.isRegistered(wire), isTrue, reason: wire);
         expect(StorageBackendId.parse(wire, registry).value, wire);
       }
+    });
+
+    test('a String cannot be cast to a StorageBackendId', () {
+      const Object wire = 'firebase';
+      expect(() => wire as StorageBackendId, throwsA(isA<TypeError>()));
+    });
+
+    test('a parsed id equals the canonical constant', () {
+      final parsed =
+          StorageBackendId.parse('firebase', StorageBackendRegistry());
+      expect(parsed, StorageBackendId.firebase);
+      expect({parsed, StorageBackendId.firebase}, hasLength(1));
+      expect(parsed, isNot(StorageBackendId.s3));
     });
 
     test('an unknown backend is refused', () {
