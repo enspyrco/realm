@@ -161,6 +161,7 @@ class NewRoomSpec {
     required this.displayName,
     required this.worldType,
     required this.ownerId,
+    this.ownerDisplayName,
     this.worldConfig = const {},
     this.visibility = RoomVisibility.private,
     this.editorIds = const [],
@@ -174,6 +175,9 @@ class NewRoomSpec {
 
   /// Who owns the new room.
   final UserId ownerId;
+
+  /// The owner's display name, stored for [RoomDescriptor.ownerDisplayName].
+  final String? ownerDisplayName;
 
   /// Initial per-world configuration. Opaque to the engine.
   final Map<String, Object?> worldConfig;

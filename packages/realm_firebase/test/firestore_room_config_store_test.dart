@@ -75,6 +75,39 @@ void main() {
     });
   });
 
+  group('createRoom', () {
+    test('stores and returns the owner display name', () async {
+      final created = await store.createRoom(NewRoomSpec(
+        displayName: 'Room',
+        worldType: WorldTypeId.parse('tech_world', registry),
+        ownerId: const UserId('owner-1'),
+        ownerDisplayName: 'Ada',
+      ));
+      expect(created.ownerDisplayName, 'Ada');
+      expect((await store.getRoom(created.id))!.ownerDisplayName, 'Ada');
+    });
+
+    for (final (key, value) in <(String, Object?)>[
+      ('name', 'Other'),
+      ('ownerId', 'mallory'),
+      ('ownerDisplayName', 'Mallory'),
+      ('editorIds', ['mallory']),
+      ('isPublic', true),
+      ('worldType', 'other'),
+      ('createdAt', 0),
+      ('updatedAt', 0),
+    ]) {
+      test('worldConfig carrying $key is rejected and nothing is written',
+          () async {
+        await expectLater(
+          store.createRoom(spec(worldConfig: {key: value})),
+          throwsArgumentError,
+        );
+        expect((await firestore.collection('rooms').get()).docs, isEmpty);
+      });
+    }
+  });
+
   group('visibility mapping (unlisted is inexpressible)', () {
     test('public ↔ isPublic true', () async {
       final r = await store.createRoom(spec(visibility: RoomVisibility.public));
@@ -150,6 +183,37 @@ void main() {
         throwsA(isA<WorldTypeNotRegistered>()),
       );
     });
+  });
+
+  group('malformed documents', () {
+    const valid = <String, Object?>{'name': 'Room', 'ownerId': 'owner-1'};
+
+    for (final (key, value) in <(String, Object?)>[
+      ('name', null),
+      ('name', 7),
+      ('ownerId', null),
+      ('ownerId', 7),
+      ('ownerDisplayName', 7),
+      ('worldType', 7),
+      ('isPublic', 'false'),
+      ('editorIds', 'ed-1'),
+      ('editorIds', ['ed-1', 7]),
+    ]) {
+      test('$key: $value throws, naming the room and the field', () async {
+        await firestore.collection('rooms').doc('bad').set({
+          ...valid,
+          key: value,
+        });
+        await expectLater(
+          store.getRoom(const RoomId('bad')),
+          throwsA(isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('room bad'), contains('"$key"')),
+          )),
+        );
+      });
+    }
   });
 
   group('getRoom', () {
