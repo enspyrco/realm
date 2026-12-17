@@ -242,6 +242,7 @@ class FirebaseAuthProvider implements AuthProvider {
     if (u.isAnonymous) return {AuthProviderId.anonymous};
     final ids = <AuthProviderId>{};
     for (final info in u.providerData) {
+      // wire-ok: Firebase's own provider ids, mapped to engine ids here only
       switch (info.providerId) {
         case 'google.com':
           ids.add(AuthProviderId.google);
@@ -264,6 +265,7 @@ class FirebaseAuthProvider implements AuthProvider {
   }
 
   RealmAuthException _translateAuthException(fb.FirebaseAuthException e) {
+    // wire-ok: Firebase's own error codes, mapped to engine types here only
     switch (e.code) {
       case 'network-request-failed':
         return RealmAuthNetworkError(e.message ?? 'network error');

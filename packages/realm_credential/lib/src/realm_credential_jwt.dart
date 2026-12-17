@@ -100,7 +100,7 @@ class RealmCredentialIssuer {
     final expiresAt =
         DateTime.fromMillisecondsSinceEpoch(expSeconds * 1000, isUtc: true);
     final jwt = JWT(
-      <String, dynamic>{
+      <String, Object?>{
         'prov': provider.value,
         'iat': iatSeconds,
         'exp': expSeconds,
@@ -147,7 +147,7 @@ class RealmCredentialVerifier {
     // and exposes no algorithm parameter — so reject anything but ES256 before
     // verifying, closing the algorithm-confusion surface and matching the Node
     // verifier's explicit `algorithms: ['ES256']` pin.
-    if (_headerAlg(token) != 'ES256') {
+    if (_headerAlg(token) != JWTAlgorithm.ES256.name) {
       throw const RealmCredentialRejected('unexpected or missing algorithm');
     }
 
@@ -171,6 +171,7 @@ class RealmCredentialVerifier {
     // revocation-by-expiry invariant. Reject a missing/non-numeric exp so no
     // immortal credential can pass, even from a buggy exchange.
     final exp = payload is Map ? payload['exp'] : null;
+    // number-test-ok: server-side only, never compiled to the web
     if (exp is! int) {
       throw const RealmCredentialRejected('missing or non-numeric exp claim');
     }
