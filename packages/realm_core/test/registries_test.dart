@@ -36,16 +36,13 @@ void main() {
       // This is the whole point of the branded type: a typo in a room document
       // cannot become a live worldType, because there is no path from String
       // to WorldTypeId that skips the registry.
-      expect(
-        () => WorldTypeId.parse('tech_wrold', registry),
-        throwsA(isA<WorldTypeNotRegistered>()),
-      );
+      expect(WorldTypeId.parse('tech_wrold', registry), isNull);
 
       final id = registry.register('tech_world', _StubWorld.new);
       // register returns the branded id directly — no need to re-parse the wire
       // string, which is the door where a re-threaded string could drift.
       expect(id.value, 'tech_world');
-      expect(WorldTypeId.parse('tech_world', registry).value, 'tech_world');
+      expect(WorldTypeId.parse('tech_world', registry)?.value, 'tech_world');
     });
 
     test('a String cannot be cast to a WorldTypeId', () {
@@ -71,10 +68,7 @@ void main() {
 
       expect(a.isRegistered('foyer'), isTrue);
       expect(b.isRegistered('foyer'), isFalse);
-      expect(
-        () => WorldTypeId.parse('foyer', b),
-        throwsA(isA<WorldTypeNotRegistered>()),
-      );
+      expect(WorldTypeId.parse('foyer', b), isNull);
     });
 
     test('duplicate registration throws unless override is explicit', () {
@@ -97,7 +91,7 @@ void main() {
       final descriptor = RoomDescriptor(
         id: const RoomId('room-1'),
         displayName: 'Wizards Tower',
-        worldType: WorldTypeId.parse('tech_world', registry),
+        worldType: WorldTypeId.parse('tech_world', registry)!,
         visibility: RoomVisibility.public,
         ownerId: const UserId('owner-1'),
       );
@@ -114,7 +108,7 @@ void main() {
 
       for (final wire in ['firebase', 's3', 'local']) {
         expect(registry.isRegistered(wire), isTrue, reason: wire);
-        expect(StorageBackendId.parse(wire, registry).value, wire);
+        expect(StorageBackendId.parse(wire, registry)?.value, wire);
       }
     });
 
@@ -132,15 +126,12 @@ void main() {
     });
 
     test('an unknown backend is refused', () {
-      expect(
-        () => StorageBackendId.parse('dropbox', StorageBackendRegistry()),
-        throwsArgumentError,
-      );
+      expect(StorageBackendId.parse('dropbox', StorageBackendRegistry()), isNull);
     });
 
     test('an operator can add a backend the engine never heard of', () {
       final registry = StorageBackendRegistry()..register('minio');
-      expect(StorageBackendId.parse('minio', registry).value, 'minio');
+      expect(StorageBackendId.parse('minio', registry)?.value, 'minio');
     });
 
     test('re-registering a canonical backend throws without override', () {

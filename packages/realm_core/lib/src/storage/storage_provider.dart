@@ -50,15 +50,12 @@ class BlobRef {
 final class StorageBackendId {
   const StorageBackendId._(this.value);
 
-  /// Constructs from a wire string, validating against [registry].
-  ///
-  /// Throws [ArgumentError] if [wire] is not registered.
-  factory StorageBackendId.parse(String wire, StorageBackendRegistry registry) {
-    if (!registry.isRegistered(wire)) {
-      throw ArgumentError.value(wire, 'wire', 'Unknown storage backend');
-    }
-    return StorageBackendId._(wire);
-  }
+  /// Reads [wire] back as an id, or null if [registry] does not have it.
+  static StorageBackendId? parse(
+    String wire,
+    StorageBackendRegistry registry,
+  ) =>
+      registry.isRegistered(wire) ? StorageBackendId._(wire) : null;
 
   /// Firebase Cloud Storage.
   static const firebase = StorageBackendId._('firebase');
