@@ -218,10 +218,7 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
       displayName: _requiredString(doc, 'name'),
       // Re-parse the wire against our own registry — a stored brand is not
       // proof of registration here (see WorldTypeId).
-      worldType: WorldTypeId.parse(
-        _optionalString(doc, 'worldType') ?? _defaultWorldType,
-        _registry,
-      ),
+      worldType: _worldTypeOf(doc),
       visibility: switch (data['isPublic']) {
         null || true => RoomVisibility.public,
         false => RoomVisibility.private,
@@ -264,6 +261,14 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
 
   /// Names the room and field, but only the type of the bad value: the value
   /// itself may be user data that has no place in a log.
+  WorldTypeId _worldTypeOf(DocumentSnapshot<Map<String, Object?>> doc) {
+    final wire = _optionalString(doc, 'worldType') ?? _defaultWorldType;
+    return WorldTypeId.parse(wire, _registry) ??
+        (throw FormatException(
+          'room ${doc.id}: "worldType" names "$wire", which is not registered',
+        ));
+  }
+
   static FormatException _malformed(
     DocumentSnapshot<Map<String, Object?>> doc,
     String key,
