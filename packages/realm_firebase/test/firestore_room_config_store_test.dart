@@ -172,7 +172,9 @@ void main() {
       expect(fetched!.worldType.value, 'tech_world');
     });
 
-    test('a doc naming an unregistered worldType throws on read', () async {
+    test(
+        'a doc naming an unregistered worldType throws on read, without the value',
+        () async {
       final ref = await firestore.collection('rooms').add({
         'name': 'Alien',
         'ownerId': 'owner-1',
@@ -187,7 +189,7 @@ void main() {
           allOf(
             contains('room ${ref.id}'),
             contains('"worldType"'),
-            contains('"repo_body"'),
+            isNot(contains('repo_body')),
           ),
         )),
       );

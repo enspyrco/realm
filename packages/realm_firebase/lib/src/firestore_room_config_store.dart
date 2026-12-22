@@ -259,16 +259,15 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
         final other => throw _malformed(doc, key, 'a string', other),
       };
 
-  /// Names the room and field, but only the type of the bad value: the value
-  /// itself may be user data that has no place in a log.
+  /// The room's world type, parsed against this store's registry.
   WorldTypeId _worldTypeOf(DocumentSnapshot<Map<String, Object?>> doc) {
     final wire = _optionalString(doc, 'worldType') ?? _defaultWorldType;
     return WorldTypeId.parse(wire, _registry) ??
-        (throw FormatException(
-          'room ${doc.id}: "worldType" names "$wire", which is not registered',
-        ));
+        (throw _malformed(doc, 'worldType', 'a registered world type', wire));
   }
 
+  /// Names the room and field, but only the type of the bad value: the value
+  /// itself may be user data that has no place in a log.
   static FormatException _malformed(
     DocumentSnapshot<Map<String, Object?>> doc,
     String key,
