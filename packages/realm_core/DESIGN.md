@@ -445,6 +445,7 @@ class RoomDescriptor {
   final String? ownerDisplayName;          // listing; owner email/username/claims must not leak there
   final List<UserId> editorIds;
   final RoomVisibility visibility;
+  final DateTime? updatedAt;               // as the store recorded it; null if none
   // NOTE: federation's `connectedTo` field is deliberately NOT here in v1.
   // Reserving the type (`RoomRef` sealed below) is cheap; reserving a field on
   // the public listing contract is not. `listRooms()` returns RoomDescriptor —

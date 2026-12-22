@@ -98,6 +98,7 @@ class RoomDescriptor {
     this.worldConfig = const {},
     this.ownerDisplayName,
     this.editorIds = const [],
+    this.updatedAt,
   });
 
   /// This room's identifier.
@@ -140,6 +141,12 @@ class RoomDescriptor {
 
   /// Users granted edit rights beyond the owner.
   final List<UserId> editorIds;
+
+  /// When the room's record last changed, as the store recorded it.
+  ///
+  /// Null when the store has no time for it, such as a record written before
+  /// the store kept one. A listing can sort by it to show newest first.
+  final DateTime? updatedAt;
 
   // NOTE: federation's `connectedTo` field is deliberately NOT here in v1.
   // Reserving the type (`RoomRef`) is cheap; reserving a field on the public
