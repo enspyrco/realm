@@ -71,7 +71,8 @@ void main() {
       expect(
         realm,
         isNotNull,
-        reason: 'no `realm_core` node in the pub deps graph — did the package get '
+        reason:
+            'no `realm_core` node in the pub deps graph — did the package get '
             'renamed, or is this running outside the workspace?',
       );
 

@@ -109,7 +109,8 @@ class RealmCredentialIssuer {
       subject: subject.value,
       audience: Audience.one(audience),
     );
-    final token = jwt.sign(_key, algorithm: JWTAlgorithm.ES256, noIssueAt: true);
+    final token =
+        jwt.sign(_key, algorithm: JWTAlgorithm.ES256, noIssueAt: true);
     return RealmCredential(token: token, expiresAt: expiresAt);
   }
 }
@@ -182,10 +183,12 @@ class RealmCredentialVerifier {
     final sub = jwt.subject ?? (payload is Map ? payload['sub'] : null);
     final prov = payload is Map ? payload['prov'] : null;
     if (sub is! String || sub.isEmpty) {
-      throw const RealmCredentialRejected('missing or non-string subject claim');
+      throw const RealmCredentialRejected(
+          'missing or non-string subject claim');
     }
     if (prov is! String || prov.isEmpty) {
-      throw const RealmCredentialRejected('missing or non-string provider claim');
+      throw const RealmCredentialRejected(
+          'missing or non-string provider claim');
     }
     return VerifiedRealmClaims(
       subject: UserId(sub),
@@ -199,8 +202,8 @@ class RealmCredentialVerifier {
     final parts = token.split('.');
     if (parts.length != 3) return null;
     try {
-      final decoded =
-          jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[0]))));
+      final decoded = jsonDecode(
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[0]))));
       final alg = decoded is Map ? decoded['alg'] : null;
       return alg is String ? alg : null;
     } catch (_) {
