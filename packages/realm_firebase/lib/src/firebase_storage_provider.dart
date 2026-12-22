@@ -36,32 +36,44 @@ class FirebaseStorageProvider implements StorageProvider {
   }
 
   @override
-  Future<Uint8List> download(BlobRef ref) async {
+  Future<Uint8List?> download(BlobRef ref) async {
     _assertFirebaseBackend(ref);
-    final data = await _storage.ref(ref.path).getData();
-    if (data == null) {
-      throw StateError('No blob at "${ref.path}".');
-    }
-    return data;
+    // getData's own null also means "no object", so both paths give null.
+    return _nullIfMissing<Uint8List?>(() => _storage.ref(ref.path).getData());
   }
 
   @override
-  Future<Uri> publicUrl(BlobRef ref) async {
+  Future<Uri?> publicUrl(BlobRef ref) async {
     _assertFirebaseBackend(ref);
-    return Uri.parse(await _storage.ref(ref.path).getDownloadURL());
+    final url =
+        await _nullIfMissing(() => _storage.ref(ref.path).getDownloadURL());
+    return url == null ? null : Uri.parse(url);
   }
 
   @override
   Future<void> delete(BlobRef ref) async {
     _assertFirebaseBackend(ref);
-    await _storage.ref(ref.path).delete();
+    await _nullIfMissing(() => _storage.ref(ref.path).delete());
   }
+
+  /// Runs [op], turning Firebase's "no object at this reference" into null so
+  /// that a missing blob never crosses the boundary as a `FirebaseException`.
+  static Future<T?> _nullIfMissing<T>(Future<T> Function() op) async {
+    try {
+      return await op();
+    } on FirebaseException catch (e) {
+      if (e.code == _objectNotFound) return null;
+      rethrow;
+    }
+  }
+
+  /// Firebase Storage's error code for a reference with no object behind it.
+  static const _objectNotFound = 'object-not-found';
 
   /// A [BlobRef] minted by another backend (s3/local) must never be routed
   /// through the Firebase provider — the `path` grammar is backend-specific.
-  /// Compared by `.value` to avoid extension-type `==` subtleties.
   void _assertFirebaseBackend(BlobRef ref) {
-    if (ref.backend.value != StorageBackendId.firebase.value) {
+    if (ref.backend != StorageBackendId.firebase) {
       throw ArgumentError.value(
         ref.backend.value,
         'ref.backend',
