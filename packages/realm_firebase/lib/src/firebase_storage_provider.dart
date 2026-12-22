@@ -20,6 +20,10 @@ class FirebaseStorageProvider implements StorageProvider {
   final FirebaseStorage _storage;
 
   @override
+  BlobRef refAt(String path) =>
+      BlobRef(backend: StorageBackendId.firebase, path: path);
+
+  @override
   Future<BlobRef> upload(
     Uint8List bytes, {
     required String path,
@@ -32,7 +36,7 @@ class FirebaseStorageProvider implements StorageProvider {
           ? SettableMetadata()
           : SettableMetadata(contentType: contentType),
     );
-    return BlobRef(backend: StorageBackendId.firebase, path: path);
+    return refAt(path);
   }
 
   @override
