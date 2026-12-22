@@ -445,6 +445,7 @@ class RoomDescriptor {
   final String? ownerDisplayName;          // listing; owner email/username/claims must not leak there
   final List<UserId> editorIds;
   final RoomVisibility visibility;
+  final DateTime? updatedAt;               // as the store recorded it; null if none
   // NOTE: federation's `connectedTo` field is deliberately NOT here in v1.
   // Reserving the type (`RoomRef` sealed below) is cheap; reserving a field on
   // the public listing contract is not. `listRooms()` returns RoomDescriptor —
@@ -567,6 +568,7 @@ Ships in Realm:
 
 ```dart
 abstract interface class StorageProvider {
+  BlobRef refAt(String path); // this provider's backend, blob or not
   Future<BlobRef> upload(Uint8List bytes, {required String path, String? contentType});
   Future<Uint8List?> download(BlobRef ref); // null: no blob at ref
   Future<Uri?> publicUrl(BlobRef ref);       // null: no blob at ref

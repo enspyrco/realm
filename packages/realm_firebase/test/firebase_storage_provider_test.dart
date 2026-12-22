@@ -58,6 +58,18 @@ void main() {
     expect(ref.path, 'rooms/r1/tile.png');
   });
 
+  test('refAt points at the path in the firebase backend', () {
+    final ref = provider.refAt('tilesets/t1.png');
+    expect(ref.backend, StorageBackendId.firebase);
+    expect(ref.path, 'tilesets/t1.png');
+  });
+
+  test('a blob uploaded at a path downloads through refAt', () async {
+    final bytes = Uint8List.fromList([4, 2]);
+    await provider.upload(bytes, path: 'tilesets/t2.png');
+    expect(await provider.download(provider.refAt('tilesets/t2.png')), bytes);
+  });
+
   test('upload → download round-trips the exact bytes', () async {
     final bytes = Uint8List.fromList([9, 8, 7, 6, 5]);
     final ref = await provider.upload(bytes, path: 'a/b.bin');

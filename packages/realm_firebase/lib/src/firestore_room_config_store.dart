@@ -239,6 +239,11 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
           throw _malformed(doc, 'editorIds', 'a list of strings', other),
       },
       worldConfig: worldConfig,
+      updatedAt: switch (data['updatedAt']) {
+        null => null,
+        final Timestamp t => t.toDate(),
+        final other => throw _malformed(doc, 'updatedAt', 'a timestamp', other),
+      },
     );
   }
 

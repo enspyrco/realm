@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:realm_core/realm_core.dart';
 import 'package:realm_firebase/realm_firebase.dart';
@@ -209,6 +210,7 @@ void main() {
       ('isPublic', 'false'),
       ('editorIds', 'ed-1'),
       ('editorIds', ['ed-1', 7]),
+      ('updatedAt', 'yesterday'),
     ]) {
       test('$key: $value throws, naming the room and the field', () async {
         await firestore.collection('rooms').doc('bad').set({
@@ -225,6 +227,46 @@ void main() {
         );
       });
     }
+  });
+
+  group('updatedAt', () {
+    const valid = <String, Object?>{'name': 'Room', 'ownerId': 'owner-1'};
+
+    test('a stored timestamp reads back as that time', () async {
+      final when = DateTime.utc(2026, 12, 22, 3, 30);
+      await firestore.collection('rooms').doc('r').set({
+        ...valid,
+        'updatedAt': Timestamp.fromDate(when),
+      });
+      final room = await store.getRoom(const RoomId('r'));
+      expect(room!.updatedAt!.isAtSameMomentAs(when), isTrue);
+    });
+
+    test('a record with no updatedAt reads as null', () async {
+      await firestore.collection('rooms').doc('r').set(valid);
+      expect((await store.getRoom(const RoomId('r')))!.updatedAt, isNull);
+    });
+
+    test('createRoom records one', () async {
+      final before = DateTime.now().subtract(const Duration(seconds: 1));
+      final created = await store.createRoom(spec());
+      final read = await store.getRoom(created.id);
+      expect(read!.updatedAt, isNotNull);
+      expect(read.updatedAt!.isAfter(before), isTrue);
+    });
+
+    test('a rename moves it forward', () async {
+      await firestore.collection('rooms').doc('r').set({
+        ...valid,
+        'updatedAt': Timestamp.fromDate(DateTime.utc(2020)),
+      });
+      await store.updateRoomMetadata(
+        const RoomId('r'),
+        const RoomMetadataPatch(displayName: 'Renamed'),
+      );
+      final read = await store.getRoom(const RoomId('r'));
+      expect(read!.updatedAt!.isAfter(DateTime.utc(2021)), isTrue);
+    });
   });
 
   group('getRoom', () {
