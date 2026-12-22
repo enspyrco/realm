@@ -38,9 +38,8 @@ jobs:
       - name: Check formatting
         # After pub get: the formatter picks its style from each package's
         # language version, which it reads from the resolved package config.
-        # Only tracked files, so build output and .dart_tool are never judged.
-        # To fix locally: git ls-files -z '*.dart' | xargs -0 dart format
-        run: git ls-files -z '*.dart' | xargs -0 dart format --output=none --set-exit-if-changed
+        # To fix locally: dart format .
+        run: dart format --output=none --set-exit-if-changed .
       - name: Analyze code
         # Workspace-wide: root `flutter analyze` covers every member.
         run: flutter analyze --fatal-infos
