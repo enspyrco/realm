@@ -45,7 +45,8 @@ void main() {
       }
     });
 
-    test('issue() rejects an empty subject or provider at the mint boundary', () {
+    test('issue() rejects an empty subject or provider at the mint boundary',
+        () {
       expect(
         () => issuer.issue(
             subject: const UserId(''), provider: AuthProviderId.firebase),
@@ -71,13 +72,14 @@ void main() {
   });
 
   group('rejection (fail-closed)', () {
-    test('a token signed by a DIFFERENT key is rejected '
+    test(
+        'a token signed by a DIFFERENT key is rejected '
         '(mint handler cannot forge — it has no private key)', () {
       // An attacker who fully controls a mint-side issuer still cannot mint a
       // credential the real verifier accepts: the signature is over the wrong
       // key. This is the asymmetric-signing property, proven not asserted.
-      final forged = RealmCredentialIssuer(signingKey: attacker.privateKey)
-          .issue(
+      final forged =
+          RealmCredentialIssuer(signingKey: attacker.privateKey).issue(
         subject: const UserId('mallory'),
         provider: AuthProviderId.firebase,
       );
@@ -131,8 +133,8 @@ void main() {
         {'prov': 'google'},
         issuer: realmIssuer,
         audience: Audience.one(realmLiveKitAudience),
-      ).sign(keys.privateKey, algorithm: JWTAlgorithm.ES256,
-          expiresIn: const Duration(hours: 1));
+      ).sign(keys.privateKey,
+          algorithm: JWTAlgorithm.ES256, expiresIn: const Duration(hours: 1));
 
       expect(
         () => verifier.verify(token),
@@ -173,14 +175,16 @@ void main() {
       );
     });
 
-    test('a validly-signed token with NO exp claim is rejected (no immortal '
+    test(
+        'a validly-signed token with NO exp claim is rejected (no immortal '
         'credentials)', () {
       final token = JWT(
         {'prov': 'google'},
         issuer: realmIssuer,
         subject: 'u',
         audience: Audience.one(realmLiveKitAudience),
-      ).sign(keys.privateKey, algorithm: JWTAlgorithm.ES256); // no expiresIn → no exp
+      ).sign(keys.privateKey,
+          algorithm: JWTAlgorithm.ES256); // no expiresIn → no exp
 
       expect(
         () => verifier.verify(token),

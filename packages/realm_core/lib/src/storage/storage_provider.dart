@@ -76,7 +76,8 @@ final class StorageBackendId {
   final String value;
 
   @override
-  bool operator ==(Object other) => other is StorageBackendId && other.value == value;
+  bool operator ==(Object other) =>
+      other is StorageBackendId && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

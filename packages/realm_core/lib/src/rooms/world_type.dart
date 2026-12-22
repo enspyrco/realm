@@ -35,7 +35,8 @@ final class WorldTypeId {
   final String value;
 
   @override
-  bool operator ==(Object other) => other is WorldTypeId && other.value == value;
+  bool operator ==(Object other) =>
+      other is WorldTypeId && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

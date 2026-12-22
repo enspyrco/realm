@@ -189,8 +189,8 @@ class FirestoreRoomConfigStore implements RoomConfigStore {
         collisions,
         name,
         'worldConfig is opaque world data; these engine-owned metadata keys '
-            'are set through NewRoomSpec, updateRoomMetadata, addEditor and '
-            'removeEditor',
+        'are set through NewRoomSpec, updateRoomMetadata, addEditor and '
+        'removeEditor',
       );
     }
   }

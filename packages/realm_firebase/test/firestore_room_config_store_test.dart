@@ -117,7 +117,8 @@ void main() {
     });
 
     test('private ↔ isPublic false', () async {
-      final r = await store.createRoom(spec(visibility: RoomVisibility.private));
+      final r =
+          await store.createRoom(spec(visibility: RoomVisibility.private));
       expect((await store.getRoom(r.id))!.visibility, RoomVisibility.private);
       final raw = await firestore.collection('rooms').doc(r.id.value).get();
       expect(raw.data()!['isPublic'], isFalse);
@@ -232,7 +233,8 @@ void main() {
 
   group('listRooms', () {
     setUp(() async {
-      await store.createRoom(spec(name: 'Pub', visibility: RoomVisibility.public));
+      await store
+          .createRoom(spec(name: 'Pub', visibility: RoomVisibility.public));
       await store
           .createRoom(spec(name: 'Priv', visibility: RoomVisibility.private));
     });
@@ -255,7 +257,8 @@ void main() {
     });
 
     test('minVisibility private returns every room', () async {
-      final rooms = await store.listRooms(minVisibility: RoomVisibility.private);
+      final rooms =
+          await store.listRooms(minVisibility: RoomVisibility.private);
       expect(rooms, hasLength(2));
     });
 
@@ -360,8 +363,9 @@ void main() {
     test('worldConfig touching an engine key is rejected', () async {
       final r = await store.createRoom(spec());
       await expectLater(
-        store.updateRoomMetadata(r.id, const RoomMetadataPatch(),
-            worldConfig: {'editorIds': <String>['sneaky']}),
+        store.updateRoomMetadata(r.id, const RoomMetadataPatch(), worldConfig: {
+          'editorIds': <String>['sneaky']
+        }),
         throwsArgumentError,
       );
       expect((await store.getRoom(r.id))!.editorIds, isEmpty);
@@ -373,23 +377,23 @@ void main() {
       final r = await store.createRoom(spec());
       await store.addEditor(r.id, const UserId('ed-1'));
       await store.addEditor(r.id, const UserId('ed-1'));
-      expect((await store.getRoom(r.id))!.editorIds.map((e) => e.value),
-          ['ed-1']);
+      expect(
+          (await store.getRoom(r.id))!.editorIds.map((e) => e.value), ['ed-1']);
     });
 
     test('removeEditor revokes only that editor', () async {
-      final r = await store.createRoom(
-          spec(editorIds: const [UserId('ed-1'), UserId('ed-2')]));
+      final r = await store
+          .createRoom(spec(editorIds: const [UserId('ed-1'), UserId('ed-2')]));
       await store.removeEditor(r.id, const UserId('ed-1'));
-      expect((await store.getRoom(r.id))!.editorIds.map((e) => e.value),
-          ['ed-2']);
+      expect(
+          (await store.getRoom(r.id))!.editorIds.map((e) => e.value), ['ed-2']);
     });
 
     test('removing a non-editor is a no-op', () async {
       final r = await store.createRoom(spec(editorIds: const [UserId('ed-1')]));
       await store.removeEditor(r.id, const UserId('stranger'));
-      expect((await store.getRoom(r.id))!.editorIds.map((e) => e.value),
-          ['ed-1']);
+      expect(
+          (await store.getRoom(r.id))!.editorIds.map((e) => e.value), ['ed-1']);
     });
   });
 

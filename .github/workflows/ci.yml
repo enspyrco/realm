@@ -35,6 +35,11 @@ jobs:
         # tests a resolution nobody committed — enspyrco/tech_world's state at
         # the split (lock from Flutter 3.47.6, CI on 3.41.7).
         run: flutter pub get --enforce-lockfile
+      - name: Check formatting
+        # After pub get: the formatter picks its style from each package's
+        # language version, which it reads from the resolved package config.
+        # To fix locally: dart format .
+        run: dart format --output=none --set-exit-if-changed .
       - name: Analyze code
         # Workspace-wide: root `flutter analyze` covers every member.
         run: flutter analyze --fatal-infos

@@ -51,7 +51,8 @@ void main() {
       expect(LeaveReason.tryParse('kicked'), isNull);
     });
 
-    test('parse is the strict door — throws on unknown, symmetric with tryParse',
+    test(
+        'parse is the strict door — throws on unknown, symmetric with tryParse',
         () {
       for (final v in LeaveReason.values) {
         expect(LeaveReason.parse(v.wire), v);
@@ -105,7 +106,8 @@ void main() {
         kind(RasterPreview(image: Uint8List(0), worldHints: hints)),
         'raster',
       );
-      expect(kind(const VectorPreview(shapes: [], worldHints: hints)), 'vector');
+      expect(
+          kind(const VectorPreview(shapes: [], worldHints: hints)), 'vector');
       expect(kind(const EmptyPreview(worldHints: hints)), 'empty');
     });
 
@@ -154,8 +156,9 @@ void main() {
       // may repeat a participant (a reconnect mid-poll, an at-least-once
       // delivery), and the Set semantics are what collapse it back to one.
       final payload = ['a1b2c3d4', 'a1b2c3d4', 'ffffffff'];
-      final projections =
-          payload.map((h) => PublicProjection(userIdHash: UserIdHash(h))).toSet();
+      final projections = payload
+          .map((h) => PublicProjection(userIdHash: UserIdHash(h)))
+          .toSet();
 
       expect(projections, hasLength(2));
     });

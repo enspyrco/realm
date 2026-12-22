@@ -72,7 +72,8 @@ void main() {
     });
 
     test('duplicate registration throws unless override is explicit', () {
-      final registry = WorldTypeRegistry()..register('repo_body', _StubWorld.new);
+      final registry = WorldTypeRegistry()
+        ..register('repo_body', _StubWorld.new);
 
       expect(
         () => registry.register('repo_body', _StubWorld.new),
@@ -87,7 +88,8 @@ void main() {
     });
 
     test('instantiate dispatches through the registry, not a switch', () {
-      final registry = WorldTypeRegistry()..register('tech_world', _StubWorld.new);
+      final registry = WorldTypeRegistry()
+        ..register('tech_world', _StubWorld.new);
       final descriptor = RoomDescriptor(
         id: const RoomId('room-1'),
         displayName: 'Wizards Tower',
@@ -126,7 +128,8 @@ void main() {
     });
 
     test('an unknown backend is refused', () {
-      expect(StorageBackendId.parse('dropbox', StorageBackendRegistry()), isNull);
+      expect(
+          StorageBackendId.parse('dropbox', StorageBackendRegistry()), isNull);
     });
 
     test('an operator can add a backend the engine never heard of', () {
@@ -141,7 +144,8 @@ void main() {
       );
     });
 
-    test('register returns the branded id — one door, symmetric with worlds', () {
+    test('register returns the branded id — one door, symmetric with worlds',
+        () {
       final id = StorageBackendRegistry().register('minio');
       expect(id.value, 'minio');
       expect(id, isA<StorageBackendId>());

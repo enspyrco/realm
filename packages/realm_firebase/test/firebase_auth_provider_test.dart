@@ -70,8 +70,8 @@ void main() {
         );
       });
 
-      final cred =
-          await providerWith(auth: signedInAuth(), client: client).getCredential();
+      final cred = await providerWith(auth: signedInAuth(), client: client)
+          .getCredential();
 
       expect(cred.token, 'realm-opaque-token');
       expect(cred.expiresAt, expiry);
@@ -177,8 +177,8 @@ void main() {
 
   group('signIn', () {
     test('anonymous sign-in returns a RealmUser', () async {
-      final user =
-          await providerWith(auth: MockFirebaseAuth()).signIn(const Anonymous());
+      final user = await providerWith(auth: MockFirebaseAuth())
+          .signIn(const Anonymous());
       expect(user.providerIds, contains(AuthProviderId.anonymous));
     });
 

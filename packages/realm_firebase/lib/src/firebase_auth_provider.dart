@@ -218,7 +218,8 @@ class FirebaseAuthProvider implements AuthProvider {
       }
       return RealmCredential(token: token, expiresAt: expiresAt);
     } on FormatException catch (e) {
-      throw RealmAuthCredentialInvalid('malformed exchange response: ${e.message}');
+      throw RealmAuthCredentialInvalid(
+          'malformed exchange response: ${e.message}');
     }
   }
 
@@ -282,6 +283,5 @@ class FirebaseAuthProvider implements AuthProvider {
     }
   }
 
-  static String? _nullIfEmpty(String? s) =>
-      (s == null || s.isEmpty) ? null : s;
+  static String? _nullIfEmpty(String? s) => (s == null || s.isEmpty) ? null : s;
 }
