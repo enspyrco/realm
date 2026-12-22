@@ -128,7 +128,8 @@ void main() {
     });
 
     test('an unknown backend is refused', () {
-      expect(StorageBackendId.parse('dropbox', StorageBackendRegistry()), isNull);
+      expect(
+          StorageBackendId.parse('dropbox', StorageBackendRegistry()), isNull);
     });
 
     test('an operator can add a backend the engine never heard of', () {
