@@ -567,6 +567,7 @@ Ships in Realm:
 
 ```dart
 abstract interface class StorageProvider {
+  BlobRef refAt(String path); // this provider's backend, blob or not
   Future<BlobRef> upload(Uint8List bytes, {required String path, String? contentType});
   Future<Uint8List?> download(BlobRef ref); // null: no blob at ref
   Future<Uri?> publicUrl(BlobRef ref);       // null: no blob at ref
