@@ -1,9 +1,41 @@
 import 'dart:typed_data';
 
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_storage_mocks/firebase_storage_mocks.dart';
 import 'package:realm_core/realm_core.dart';
 import 'package:realm_firebase/realm_firebase.dart';
+import 'package:test/fake.dart';
 import 'package:test/test.dart';
+
+/// Storage whose every reference fails the way the real SDK does for a path
+/// with no object behind it. The mock does not: its getData returns null and
+/// its delete succeeds.
+class _NothingStoredStorage extends Fake implements FirebaseStorage {
+  _NothingStoredStorage(this.error);
+
+  final FirebaseException error;
+
+  @override
+  Reference ref([String? path]) => _FailingReference(error);
+}
+
+class _FailingReference extends Fake implements Reference {
+  _FailingReference(this.error);
+
+  final FirebaseException error;
+
+  @override
+  Future<Uint8List?> getData([int maxSize = 10485760]) => Future.error(error);
+
+  @override
+  Future<String> getDownloadURL() => Future.error(error);
+
+  @override
+  Future<void> delete() => Future.error(error);
+}
+
+FirebaseException _storageError(String code) =>
+    FirebaseException(plugin: 'firebase_storage', code: code);
 
 void main() {
   late FirebaseStorageProvider provider;
@@ -42,6 +74,46 @@ void main() {
   test('delete completes for an uploaded blob', () async {
     final ref = await provider.upload(Uint8List.fromList([1]), path: 'd/e.bin');
     await expectLater(provider.delete(ref), completes);
+  });
+
+  group('a missing blob', () {
+    const missing =
+        BlobRef(backend: StorageBackendId.firebase, path: 'no/such');
+    final notFound = FirebaseStorageProvider(
+      storage: _NothingStoredStorage(_storageError('object-not-found')),
+    );
+
+    test('download gives null', () async {
+      expect(await notFound.download(missing), isNull);
+    });
+    test('download gives null when getData itself returns null', () async {
+      expect(await provider.download(missing), isNull);
+    });
+    test('publicUrl gives null', () async {
+      expect(await notFound.publicUrl(missing), isNull);
+    });
+    test('delete succeeds', () async {
+      await expectLater(notFound.delete(missing), completes);
+    });
+  });
+
+  group('any other storage error still throws', () {
+    const ref = BlobRef(backend: StorageBackendId.firebase, path: 'a/b');
+    final denied = FirebaseStorageProvider(
+      storage: _NothingStoredStorage(_storageError('unauthorized')),
+    );
+    final isUnauthorized =
+        isA<FirebaseException>().having((e) => e.code, 'code', 'unauthorized');
+
+    test('from download', () {
+      expect(denied.download(ref), throwsA(isUnauthorized));
+    });
+    test('from publicUrl', () {
+      expect(denied.publicUrl(ref), throwsA(isUnauthorized));
+    });
+    test('from delete', () {
+      expect(denied.delete(ref), throwsA(isUnauthorized));
+    });
   });
 
   group('cross-backend guard', () {
