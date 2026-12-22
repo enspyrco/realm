@@ -1,6 +1,9 @@
 name: CI
 on:
   pull_request:
+  # The merge queue tests main plus the queued PRs before merging them, and
+  # waits for this workflow's "Analyze & Test" on that combination.
+  merge_group:
   push:
     branches: [main]
 permissions:
