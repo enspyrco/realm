@@ -6,6 +6,13 @@ import 'dart:typed_data';
 /// translate `firebase_storage.Reference`, `gs://` URLs and provider metadata
 /// types into [BlobRef] and plain Dart values.
 abstract interface class StorageProvider {
+  /// A reference to [path] in this provider's backend, whether or not a blob
+  /// is stored there yet.
+  ///
+  /// How a consumer reads a blob at a path it already knows, without naming
+  /// the backend itself.
+  BlobRef refAt(String path);
+
   /// Stores [bytes] at [path] and returns a reference to them.
   Future<BlobRef> upload(
     Uint8List bytes, {
