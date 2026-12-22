@@ -476,16 +476,14 @@ final class WorldTypeId {
   const WorldTypeId._(this.value);
   final String value; // ==, hashCode and toString go by value
 
-  /// Construct from a wire string, validating against the given registry.
-  /// Throws [WorldTypeNotRegistered] on miss.
-  factory WorldTypeId.parse(String wire, WorldTypeRegistry registry) {
-    if (!registry.isRegistered(wire)) {
-      throw WorldTypeNotRegistered(wire);
-    }
-    return WorldTypeId._(wire);
+  /// Read a wire string back as an id, or null if the registry lacks it.
+  /// A miss is ordinary input, so the caller decides what it means.
+  static WorldTypeId? parse(String wire, WorldTypeRegistry registry) {
+    return registry.isRegistered(wire) ? WorldTypeId._(wire) : null;
   }
 }
 
+/// Thrown by `WorldTypeRegistry.instantiate` for an id its registry lacks.
 class WorldTypeNotRegistered extends ArgumentError {
   WorldTypeNotRegistered(String wire)
       : super.value(wire, 'worldType', 'Not registered with this WorldTypeRegistry');
@@ -570,8 +568,8 @@ Ships in Realm:
 ```dart
 abstract interface class StorageProvider {
   Future<BlobRef> upload(Uint8List bytes, {required String path, String? contentType});
-  Future<Uint8List> download(BlobRef ref);
-  Future<Uri> publicUrl(BlobRef ref);
+  Future<Uint8List?> download(BlobRef ref); // null: no blob at ref
+  Future<Uri?> publicUrl(BlobRef ref);       // null: no blob at ref
   Future<void> delete(BlobRef ref);
 }
 
@@ -588,12 +586,9 @@ final class StorageBackendId {
   const StorageBackendId._(this.value);
   final String value; // ==, hashCode and toString go by value
 
-  /// Construct from a wire string, validating against the given registry.
-  factory StorageBackendId.parse(String wire, StorageBackendRegistry registry) {
-    if (!registry.isRegistered(wire)) {
-      throw ArgumentError.value(wire, 'wire', 'Unknown storage backend');
-    }
-    return StorageBackendId._(wire);
+  /// Read a wire string back as an id, or null if the registry lacks it.
+  static StorageBackendId? parse(String wire, StorageBackendRegistry registry) {
+    return registry.isRegistered(wire) ? StorageBackendId._(wire) : null;
   }
   // The three canonical constants ship as raw values; consumers don't need to
   // round-trip them through the registry. Custom backends use parse().

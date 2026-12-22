@@ -27,7 +27,7 @@ void main() {
   }) =>
       NewRoomSpec(
         displayName: name,
-        worldType: WorldTypeId.parse('tech_world', registry),
+        worldType: WorldTypeId.parse('tech_world', registry)!,
         ownerId: const UserId('owner-1'),
         visibility: visibility,
         worldConfig: worldConfig,
@@ -79,7 +79,7 @@ void main() {
     test('stores and returns the owner display name', () async {
       final created = await store.createRoom(NewRoomSpec(
         displayName: 'Room',
-        worldType: WorldTypeId.parse('tech_world', registry),
+        worldType: WorldTypeId.parse('tech_world', registry)!,
         ownerId: const UserId('owner-1'),
         ownerDisplayName: 'Ada',
       ));
@@ -127,7 +127,7 @@ void main() {
     test("NewRoomSpec's default visibility (private) is creatable", () async {
       final r = await store.createRoom(NewRoomSpec(
         displayName: 'Default',
-        worldType: WorldTypeId.parse('tech_world', registry),
+        worldType: WorldTypeId.parse('tech_world', registry)!,
         ownerId: const UserId('owner-1'),
       ));
       expect((await store.getRoom(r.id))!.visibility, RoomVisibility.private);
@@ -179,9 +179,17 @@ void main() {
         'isPublic': true,
         'worldType': 'repo_body', // not registered in this test's registry
       });
-      expect(
-        () => store.getRoom(RoomId(ref.id)),
-        throwsA(isA<WorldTypeNotRegistered>()),
+      await expectLater(
+        store.getRoom(RoomId(ref.id)),
+        throwsA(isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          allOf(
+            contains('room ${ref.id}'),
+            contains('"worldType"'),
+            contains('"repo_body"'),
+          ),
+        )),
       );
     });
   });

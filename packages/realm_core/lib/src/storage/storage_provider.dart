@@ -13,17 +13,23 @@ abstract interface class StorageProvider {
     String? contentType,
   });
 
-  /// Retrieves the bytes [ref] points at.
-  Future<Uint8List> download(BlobRef ref);
+  /// Retrieves the bytes [ref] points at, or null if there is no blob there.
+  ///
+  /// A missing blob is an ordinary outcome (a document can name a blob that
+  /// was never uploaded or has since been deleted), so it is a value, not a
+  /// backend exception. Any other failure still throws.
+  Future<Uint8List?> download(BlobRef ref);
 
-  /// Returns a URL a renderer can fetch [ref] from directly.
+  /// Returns a URL a renderer can fetch [ref] from directly, or null if there
+  /// is no blob there.
   ///
   /// Whether the URL is time-limited, signed, or permanently public is the
   /// implementation's policy — the engine makes no promise either way, so
   /// consumers must not cache the result indefinitely.
-  Future<Uri> publicUrl(BlobRef ref);
+  Future<Uri?> publicUrl(BlobRef ref);
 
-  /// Deletes the blob [ref] points at.
+  /// Deletes the blob [ref] points at. Deleting a blob that is not there
+  /// succeeds, since the outcome the caller wanted already holds.
   Future<void> delete(BlobRef ref);
 }
 
@@ -50,15 +56,12 @@ class BlobRef {
 final class StorageBackendId {
   const StorageBackendId._(this.value);
 
-  /// Constructs from a wire string, validating against [registry].
-  ///
-  /// Throws [ArgumentError] if [wire] is not registered.
-  factory StorageBackendId.parse(String wire, StorageBackendRegistry registry) {
-    if (!registry.isRegistered(wire)) {
-      throw ArgumentError.value(wire, 'wire', 'Unknown storage backend');
-    }
-    return StorageBackendId._(wire);
-  }
+  /// Reads [wire] back as an id, or null if [registry] does not have it.
+  static StorageBackendId? parse(
+    String wire,
+    StorageBackendRegistry registry,
+  ) =>
+      registry.isRegistered(wire) ? StorageBackendId._(wire) : null;
 
   /// Firebase Cloud Storage.
   static const firebase = StorageBackendId._('firebase');

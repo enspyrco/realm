@@ -24,15 +24,12 @@ import 'room_config_store.dart';
 final class WorldTypeId {
   const WorldTypeId._(this.value);
 
-  /// Constructs from a wire string, validating against [registry].
+  /// Reads [wire] back as an id, or null if [registry] does not have it.
   ///
-  /// Throws [WorldTypeNotRegistered] if [wire] is not registered.
-  factory WorldTypeId.parse(String wire, WorldTypeRegistry registry) {
-    if (!registry.isRegistered(wire)) {
-      throw WorldTypeNotRegistered(wire);
-    }
-    return WorldTypeId._(wire);
-  }
+  /// A miss is ordinary input, not a bug, so the caller decides what it means:
+  /// a reader of stored data reports the bad document, a UI shows a fallback.
+  static WorldTypeId? parse(String wire, WorldTypeRegistry registry) =>
+      registry.isRegistered(wire) ? WorldTypeId._(wire) : null;
 
   /// The wire string.
   final String value;
@@ -48,7 +45,8 @@ final class WorldTypeId {
   String toString() => value;
 }
 
-/// Thrown when a wire string does not name a world type in the registry.
+/// Thrown when [WorldTypeRegistry.instantiate] is given an id its registry
+/// does not have.
 class WorldTypeNotRegistered extends ArgumentError {
   /// Creates the error for an unregistered [wire] string.
   WorldTypeNotRegistered(String wire)
