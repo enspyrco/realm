@@ -38,6 +38,30 @@ abstract interface class AuthProvider {
   Future<RealmCredential> getCredential({bool forceRefresh = false});
 }
 
+/// An [AuthProvider] that can create email-and-password accounts and send
+/// password reset emails.
+///
+/// Separate from [AuthProvider] because not every provider has passwords.
+/// Consumers check `if (auth is EmailPasswordAccounts)`.
+abstract interface class EmailPasswordAccounts {
+  /// Creates an account for [credentials] and signs it in.
+  ///
+  /// [displayName], if given and not empty, becomes the new account's display
+  /// name. Throws [RealmAuthEmailInUse], [RealmAuthWeakPassword] or
+  /// [RealmAuthInvalidEmail] for the matching rejections, and another
+  /// [RealmAuthException] subtype for any other failure.
+  Future<RealmUser> createAccount(
+    EmailPassword credentials, {
+    String? displayName,
+  });
+
+  /// Sends a password reset email to [email].
+  ///
+  /// A provider that hides which emails have accounts completes normally for
+  /// an unknown address. Throws a [RealmAuthException] subtype on failure.
+  Future<void> sendPasswordReset({required String email});
+}
+
 /// How a user authenticates. Open extension point.
 ///
 /// Deliberately `abstract interface class`, NOT `sealed` — the plugin
@@ -63,6 +87,60 @@ class GoogleAuth implements AuthMethod {
 class AppleAuth implements AuthMethod {
   /// Creates an Apple sign-in method.
   const AppleAuth();
+}
+
+/// Sign in with a Google ID token the app has already obtained.
+///
+/// The app runs Google's own sign-in UI (`authenticate()` on native, or on the
+/// web the Google-rendered button, whose event carries the token) and passes
+/// the result here. That keeps platform sign-in plugins out of realm, and
+/// lets web's button-driven flow finish with an ordinary [AuthProvider.signIn].
+class GoogleIdToken implements AuthMethod {
+  /// Wraps the [idToken] Google returned.
+  const GoogleIdToken({required this.idToken});
+
+  /// The ID token from Google's sign-in result. Never logged.
+  final String idToken;
+}
+
+/// Sign in with the credential Apple returned to the app.
+///
+/// As with [GoogleIdToken], the app runs Apple's sign-in UI and passes the
+/// result here.
+class AppleIdToken implements AuthMethod {
+  /// Wraps Apple's sign-in result.
+  const AppleIdToken({
+    required this.identityToken,
+    required this.authorizationCode,
+    required this.rawNonce,
+    this.givenName,
+    this.familyName,
+  });
+
+  /// Apple's identity token. Never logged.
+  final String identityToken;
+
+  /// Apple's authorization code. Never logged.
+  final String authorizationCode;
+
+  /// The nonce before hashing: Apple was sent its SHA-256, and the provider
+  /// verifies the token against this.
+  final String rawNonce;
+
+  /// The user's given name. Apple sends it only on the first sign-in.
+  final String? givenName;
+
+  /// The user's family name. Apple sends it only on the first sign-in.
+  final String? familyName;
+
+  /// The given and family names joined, or null if Apple sent neither.
+  String? get fullName {
+    final parts = [givenName, familyName]
+        .whereType<String>()
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty);
+    return parts.isEmpty ? null : parts.join(' ');
+  }
 }
 
 /// Sign in with GitHub, optionally requesting OAuth [scopes].
@@ -266,7 +344,47 @@ class RealmAuthRateLimited extends RealmAuthException {
 }
 
 /// The credential was rejected — expired, malformed, or failed verification.
+///
+/// The subtypes below name the common reasons, so a sign-in screen can say
+/// which; catching this type still catches them all.
 class RealmAuthCredentialInvalid extends RealmAuthException {
   /// Creates a credential-rejection failure.
   const RealmAuthCredentialInvalid([super.message = 'Credential invalid']);
+}
+
+/// No account exists for the email given.
+class RealmAuthAccountNotFound extends RealmAuthCredentialInvalid {
+  /// Creates an account-not-found failure.
+  const RealmAuthAccountNotFound([super.message = 'No account for that email']);
+}
+
+/// The password did not match the account's.
+class RealmAuthWrongPassword extends RealmAuthCredentialInvalid {
+  /// Creates a wrong-password failure.
+  const RealmAuthWrongPassword([super.message = 'Wrong password']);
+}
+
+/// The email address is not a valid address.
+class RealmAuthInvalidEmail extends RealmAuthCredentialInvalid {
+  /// Creates an invalid-email failure.
+  const RealmAuthInvalidEmail([super.message = 'Invalid email address']);
+}
+
+/// The account exists but has been disabled.
+class RealmAuthAccountDisabled extends RealmAuthCredentialInvalid {
+  /// Creates an account-disabled failure.
+  const RealmAuthAccountDisabled([super.message = 'Account disabled']);
+}
+
+/// An account already exists for the email given to
+/// [EmailPasswordAccounts.createAccount].
+class RealmAuthEmailInUse extends RealmAuthException {
+  /// Creates an email-in-use failure.
+  const RealmAuthEmailInUse([super.message = 'Email already in use']);
+}
+
+/// The provider refused the password as too weak.
+class RealmAuthWeakPassword extends RealmAuthException {
+  /// Creates a weak-password failure.
+  const RealmAuthWeakPassword([super.message = 'Password too weak']);
 }
