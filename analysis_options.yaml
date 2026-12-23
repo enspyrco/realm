@@ -7,8 +7,8 @@ include: package:flutter_lints/flutter.yaml
 # Top level on purpose: nested under `analyzer:` these rules never run and
 # analysis still says "No issues found".
 plugins:
-  is_lint_rules:
-    version: ^0.1.9
+  enspyr_lint_rules:
+    version: ^0.1.0
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
