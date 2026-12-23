@@ -48,7 +48,7 @@ jobs:
         run: flutter analyze --fatal-infos
       - name: Check the lint plugin ran in every member
         # A plugin that did not load reports nothing, so a clean analysis cannot
-        # show that is_lint_rules ran. Plant a violation in each member and
+        # show that enspyr_lint_rules ran. Plant a violation in each member and
         # require the same root-level command to find every one.
         shell: bash
         run: |
@@ -66,7 +66,7 @@ jobs:
             rm "$pkg/lib/lint_probe.dart"
             rel=${pkg#"$PWD"/}
             grep -F "${rel%/}/lib/lint_probe.dart" <<< "$out" | grep -qF no_dynamic || {
-              echo "ERROR: is_lint_rules did not report the probe in $rel" >&2
+              echo "ERROR: enspyr_lint_rules did not report the probe in $rel" >&2
               missing=1
             }
           done <<< "$members"
