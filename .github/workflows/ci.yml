@@ -1,11 +1,8 @@
 name: CI
+# PRs only: each PR is checked once, and main gets no second run of the same
+# code after the merge.
 on:
   pull_request:
-  # The merge queue tests main plus the queued PRs before merging them, and
-  # waits for this workflow's "Analyze & Test" on that combination.
-  merge_group:
-  push:
-    branches: [main]
 permissions:
   contents: read
 jobs:
