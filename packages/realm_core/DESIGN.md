@@ -82,10 +82,10 @@ Recorded here so a later hand does not rediscover them the hard way:
   bool→3-state is a data migration with a default-on-read for every legacy doc. Use
   `RoomVisibility.tryParse` at that boundary — `parse` throws, and every legacy doc is an
   unknown wire value.
-- **Web Google sign-in cannot be a `signIn(AuthMethod)` call.** The shipping web flow is a
-  two-phase GIS handshake (render a Google-owned button, receive events) — there is no
-  method to call and await. The extension point is right for native and for future providers;
-  the web-Google consumer migration needs its own shape.
+- **Web Google sign-in is two-phase: a Google-owned button, then an event.** Realm does not
+  run that flow. The app renders the button, and the event's ID token finishes the sign-in as
+  `signIn(GoogleIdToken(idToken: …))`. The same token-carrying shape (`AppleIdToken`) keeps
+  platform sign-in plugins out of realm on native.
 - **`NewRoomSpec` was referenced in this doc but never defined.** Step 3 defines it concretely
   (`room_config_store.dart`): `worldConfig` opaque, `visibility` defaulting to `private`.
 - **`RoomData.fromFirestore` performs writes during a read** (self-healing rename/wall-style
@@ -303,6 +303,19 @@ class GoogleAuth implements AuthMethod {
 class AppleAuth implements AuthMethod {
   const AppleAuth();
 }
+// Token-carrying: the app runs the platform's sign-in UI, realm verifies.
+class GoogleIdToken implements AuthMethod {
+  const GoogleIdToken({required this.idToken});
+  final String idToken;
+}
+class AppleIdToken implements AuthMethod {
+  final String identityToken;
+  final String authorizationCode;
+  final String rawNonce;     // Apple was sent its SHA-256
+  final String? givenName;   // first sign-in only
+  final String? familyName;  // first sign-in only
+  String? get fullName;
+}
 class GitHubAuth implements AuthMethod {
   const GitHubAuth({this.scopes = const []});
   final List<String> scopes;
@@ -384,7 +397,7 @@ class RealmCredential {
 }
 ```
 
-Must NOT leak: `firebase_auth.User`, `IdTokenResult`, GitHub access tokens, provider SDK exceptions. The engine defines `RealmAuthException` (with subtypes `RealmAuthCancelled`, `RealmAuthNetworkError`, `RealmAuthRateLimited`, `RealmAuthCredentialInvalid`); implementations catch provider exceptions and translate.
+Must NOT leak: `firebase_auth.User`, `IdTokenResult`, GitHub access tokens, provider SDK exceptions. The engine defines `RealmAuthException` (with subtypes `RealmAuthCancelled`, `RealmAuthNetworkError`, `RealmAuthRateLimited`, `RealmAuthCredentialInvalid`, `RealmAuthEmailInUse`, `RealmAuthWeakPassword`; `RealmAuthCredentialInvalid` has subtypes `RealmAuthAccountNotFound`, `RealmAuthWrongPassword`, `RealmAuthInvalidEmail`, `RealmAuthAccountDisabled` so a sign-in screen can say which); implementations catch provider exceptions and translate. A provider with passwords also implements `EmailPasswordAccounts` (`createAccount`, `sendPasswordReset`).
 
 Ships in Realm:
 - `realm_firebase`: `FirebaseAuthProvider` (handles Google, Apple, email/password via Firebase Auth)

@@ -19,12 +19,12 @@ import 'package:realm_core/realm_core.dart';
 /// LiveKit-mint endpoint provider-agnostic — see `packages/realm_core/DESIGN.md`,
 /// "Credential exchange boundary" (resolved 2026-08-10).
 ///
-/// **Scope note**: [signIn] currently implements the Firebase-native flows
-/// ([Anonymous], [EmailPassword]); provider flows that need a platform sign-in
-/// plugin (Google, Apple, GitHub, magic-link, passkey) throw
-/// [UnsupportedError] until wired. The credential path is fully implemented —
-/// this is additive per-provider work, not a stubbed trust boundary.
-class FirebaseAuthProvider implements AuthProvider {
+/// **Scope note**: [signIn] handles [Anonymous], [EmailPassword], and the
+/// token-carrying [GoogleIdToken] and [AppleIdToken], whose platform sign-in UI
+/// the app runs. Flows that would need realm to run a platform plugin itself
+/// ([GoogleAuth], [AppleAuth], GitHub, magic-link, passkey) throw
+/// [UnsupportedError].
+class FirebaseAuthProvider implements AuthProvider, EmailPasswordAccounts {
   /// Creates a provider over [auth] (defaults to `FirebaseAuth.instance`),
   /// exchanging Firebase ID tokens for [RealmCredential]s at [exchangeEndpoint].
   ///
@@ -103,25 +103,84 @@ class FirebaseAuthProvider implements AuthProvider {
             email: email,
             password: password,
           );
+        case GoogleIdToken(:final idToken):
+          cred = await _auth.signInWithCredential(
+            fb.GoogleAuthProvider.credential(idToken: idToken),
+          );
+        case AppleIdToken(
+            :final identityToken,
+            :final authorizationCode,
+            :final rawNonce,
+          ):
+          // firebase_auth verifies Apple sign-in with both the identity token
+          // and the authorization code.
+          cred = await _auth.signInWithCredential(
+            fb.OAuthProvider(_appleProviderId).credential(
+              idToken: identityToken,
+              accessToken: authorizationCode,
+              rawNonce: rawNonce,
+            ),
+          );
         default:
-          // Google/Apple/GitHub/MagicLink/Passkey need a platform sign-in
-          // plugin; additive per-provider work, tracked separately.
           throw UnsupportedError(
-            '${method.runtimeType} sign-in is not yet wired in '
+            '${method.runtimeType} sign-in is not supported by '
             'FirebaseAuthProvider',
           );
       }
-      final user = cred.user;
-      if (user == null) {
-        throw const RealmAuthCredentialInvalid(
-          'sign-in returned no user',
-        );
+      final user = cred.user ??
+          (throw const RealmAuthCredentialInvalid('sign-in returned no user'));
+      // Apple sends the name only on the first sign-in, so keep it then.
+      final appleName = method is AppleIdToken ? method.fullName : null;
+      if (appleName != null && _nullIfEmpty(user.displayName) == null) {
+        return _toRealmUser(await _withDisplayName(user, appleName));
       }
       return _toRealmUser(user);
     } on fb.FirebaseAuthException catch (e) {
       throw _translateAuthException(e);
     }
   }
+
+  @override
+  Future<RealmUser> createAccount(
+    EmailPassword credentials, {
+    String? displayName,
+  }) async {
+    try {
+      final cred = await _auth.createUserWithEmailAndPassword(
+        email: credentials.email,
+        password: credentials.password,
+      );
+      final user = cred.user ??
+          (throw const RealmAuthCredentialInvalid(
+            'account creation returned no user',
+          ));
+      final name = _nullIfEmpty(displayName);
+      return _toRealmUser(
+        name == null ? user : await _withDisplayName(user, name),
+      );
+    } on fb.FirebaseAuthException catch (e) {
+      throw _translateAuthException(e);
+    }
+  }
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on fb.FirebaseAuthException catch (e) {
+      throw _translateAuthException(e);
+    }
+  }
+
+  /// Sets [user]'s display name to [name] and returns the reloaded user.
+  Future<fb.User> _withDisplayName(fb.User user, String name) async {
+    await user.updateDisplayName(name);
+    await user.reload();
+    return _auth.currentUser ?? user;
+  }
+
+  /// Firebase's provider id for Sign in with Apple.
+  static const _appleProviderId = 'apple.com';
 
   @override
   Future<RealmCredential> getCredential({bool forceRefresh = false}) async {
@@ -247,7 +306,7 @@ class FirebaseAuthProvider implements AuthProvider {
       switch (info.providerId) {
         case 'google.com':
           ids.add(AuthProviderId.google);
-        case 'apple.com':
+        case _appleProviderId:
           ids.add(AuthProviderId.apple);
         case 'github.com':
           ids.add(AuthProviderId.github);
@@ -272,11 +331,20 @@ class FirebaseAuthProvider implements AuthProvider {
         return RealmAuthNetworkError(e.message ?? 'network error');
       case 'too-many-requests':
         return RealmAuthRateLimited(e.message ?? 'rate limited');
-      case 'user-disabled' ||
-            'wrong-password' ||
-            'user-not-found' ||
-            'invalid-credential' ||
-            'invalid-email':
+      case 'user-not-found':
+        return RealmAuthAccountNotFound(
+            e.message ?? 'no account for that email');
+      case 'wrong-password':
+        return RealmAuthWrongPassword(e.message ?? 'wrong password');
+      case 'invalid-email':
+        return RealmAuthInvalidEmail(e.message ?? 'invalid email address');
+      case 'user-disabled':
+        return RealmAuthAccountDisabled(e.message ?? 'account disabled');
+      case 'email-already-in-use':
+        return RealmAuthEmailInUse(e.message ?? 'email already in use');
+      case 'weak-password':
+        return RealmAuthWeakPassword(e.message ?? 'password too weak');
+      case 'invalid-credential':
         return RealmAuthCredentialInvalid(e.message ?? 'credential invalid');
       default:
         return RealmAuthCredentialInvalid(e.message ?? e.code);
